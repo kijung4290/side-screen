@@ -1,0 +1,58 @@
+name: Windows 설치본 릴리스
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: 버전과 태그 일치 확인
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          if ($env:GITHUB_REF_TYPE -ne 'tag' -or $env:GITHUB_REF_NAME -ne "v$version") {
+            throw "package.json 버전($version)과 일치하는 태그(v$version)로 실행해야 합니다."
+          }
+      - run: npm ci --no-fund --no-audit
+      - run: npm test
+      - run: npm run dist:win
+      - run: node build/check-packed.js
+      - name: 공개 릴리스 게시
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $version = $tag.Substring(1)
+          $setup = "dist/SideScreen-Setup-$version-x64.exe"
+          $assets = @($setup, "$setup.blockmap", 'dist/latest.yml')
+          foreach ($asset in $assets) {
+            if (-not (Test-Path -LiteralPath $asset -PathType Leaf)) {
+              throw "릴리스 파일을 찾을 수 없습니다: $asset"
+            }
+          }
+          $state = gh release view $tag --json isDraft --jq '.isDraft' 2>$null
+          if ($LASTEXITCODE -eq 0 -and $state -eq 'false') { return }
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --draft --verify-tag --title "옆화면 $tag" --generate-notes
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          gh release upload $tag @assets --clobber
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh release edit $tag --draft=false --latest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="옆화면">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="/icon.png">
+<title>옆화면</title>
+<link rel="stylesheet" href="/pj/clay.css">
+<link rel="stylesheet" href="/ipad.css">
+</head>
+<body>
+<div class="pj" id="app">
+  <div id="stage">
+    <video id="video" autoplay muted playsinline></video>
+    <canvas id="canvas" hidden></canvas>
+  </div>
+  <main id="panel">
+    <section class="clay-surface card">
+      <img src="/pj/park-2.svg" alt="" width="104" height="104">
+      <h1 id="title">PC를 찾고 있어요</h1>
+      <p id="text" role="status">잠시만 기다려 주세요.</p>
+      <form id="pair" hidden>
+        <label for="code">6자리 번호</label>
+        <input id="code" class="clay-input num" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required>
+        <button class="btn btn-primary btn-lg">연결하기</button>
+      </form>
+      <button id="action" class="btn btn-primary btn-lg" type="button" hidden></button>
+      <p id="hint" hidden>Safari의 <b>공유 → 홈 화면에 추가</b>로 열면 주소창 없이 꽉 찬 화면으로 쓸 수 있어요.</p>
+    </section>
+  </main>
+</div>
+<script src="/gesture.js"></script>
+<script src="/ipad.js"></script>
+</body>
+</html>

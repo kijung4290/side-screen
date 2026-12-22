@@ -1,0 +1,45 @@
+appId: kr.parkjuim.side-screen
+productName: 옆화면
+asar: true
+asarUnpack:
+  - "**/*.node"
+directories:
+  output: dist
+files:
+  - main.js
+  - preload.js
+  - capture-preload.js
+  - renderer/**/*
+  - ipad/**/*
+  - src/**/*
+  - build/icon.png
+  - build/icon.ico
+  - package.json
+  - "!node_modules/koffi/{doc,vendor}/**"
+extraResources:
+  - from: driver
+    to: driver
+electronLanguages: [ko, en-US]
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+  signExecutable: false
+nsis:
+  artifactName: SideScreen-Setup-${version}-${arch}.${ext}
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: 옆화면
+  deleteAppDataOnUninstall: false
+  installerLanguages: [ko_KR]
+publish:
+  provider: generic
+  url: https://github.com/kijung4290/side-screen/releases/latest/download/
+  publishAutoUpdate: true

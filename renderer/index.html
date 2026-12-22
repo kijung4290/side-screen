@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+<title>옆화면</title>
+<link rel="stylesheet" href="pj/clay.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="pj" id="app">
+  <header>
+    <h1>옆화면</h1>
+    <span id="status" class="badge badge-blue" role="status">준비 중</span>
+    <button id="update" class="btn btn-weak btn-sm" type="button"></button>
+  </header>
+  <p id="notice" class="paper-note" role="alert" hidden></p>
+  <main>
+    <section class="clay-surface connect" aria-label="연결">
+      <div id="setup" hidden>
+        <img src="pj/park-13.svg" alt="" width="132" height="132">
+        <h2>가상 모니터를 먼저 설치해 주세요</h2>
+        <p>설치하면 Windows가 아이패드를 진짜 모니터로 인식해서, 마우스와 창이 화면 옆으로 그대로 넘어가요.</p>
+        <button id="install" class="btn btn-primary btn-lg" type="button">가상 모니터 설치</button>
+        <p class="small">Windows가 관리자 권한과 드라이버 설치를 한 번씩 물어봐요. 설치하는 동안 화면이 잠깐 깜빡여요.</p>
+        <button id="mirror" class="btn btn-secondary btn-sm" type="button">설치 없이 지금 화면만 보내기</button>
+      </div>
+      <div id="waiting" hidden>
+        <h2>아이패드 카메라로 찍어 주세요</h2>
+        <div class="qr clay-sunken"><img id="qr" alt="아이패드 연결 QR 코드"></div>
+        <p>카메라가 안 되면 Safari에 주소를 직접 입력하세요.</p>
+        <dl><div><dt>주소</dt><dd id="url" class="num"></dd></div><div><dt>번호</dt><dd id="pin" class="num"></dd></div></dl>
+        <p class="small" id="known"></p>
+      </div>
+      <div id="connected" hidden>
+        <div class="desk" id="desk" aria-hidden="true"><div class="screen pc">PC</div><div class="screen pad"><img src="pj/park-4.svg" alt=""></div></div>
+        <h2 id="device"></h2>
+        <p id="how"></p>
+        <dl class="stats"><div><dt>화면</dt><dd id="res" class="num">–</dd></div><div><dt>초당 장면</dt><dd id="fps" class="num">–</dd></div><div><dt>와이파이 왕복</dt><dd id="rtt" class="num">–</dd></div></dl>
+        <button id="disconnect" class="btn btn-secondary" type="button">연결 끊기</button>
+      </div>
+      <div id="offline" hidden>
+        <img src="pj/park-2.svg" alt="" width="120" height="120">
+        <h2 id="offline-title"></h2>
+        <p id="offline-text"></p>
+      </div>
+    </section>
+    <section class="settings" aria-label="설정">
+      <fieldset data-key="side"><legend>아이패드 위치</legend><div class="clay-sunken segmented two">
+        <button type="button" class="seg-btn" data-value="left">PC 왼쪽</button><button type="button" class="seg-btn" data-value="right">PC 오른쪽</button></div></fieldset>
+      <fieldset data-key="textSize"><legend>글자 크기</legend><div class="clay-sunken segmented four">
+        <button type="button" class="seg-btn" data-value="large">크게</button><button type="button" class="seg-btn" data-value="normal">보통</button><button type="button" class="seg-btn" data-value="small">작게</button><button type="button" class="seg-btn" data-value="sharp">아주 작게</button></div></fieldset>
+      <fieldset data-key="quality"><legend>화질</legend><div class="clay-sunken segmented two">
+        <button type="button" class="seg-btn" data-value="smooth">움직임 부드럽게</button><button type="button" class="seg-btn" data-value="sharp">글자 또렷하게</button></div></fieldset>
+      <div class="control-row"><div><strong id="l-touch">터치로 조작</strong><span>누르기, 끌기, 길게 눌러 오른쪽 클릭, 두 손가락 스크롤</span></div>
+        <label class="clay-switch"><input id="touch" type="checkbox" aria-labelledby="l-touch"><span class="switch-track"><span class="switch-thumb"></span></span></label></div>
+      <div class="control-row"><div><strong id="l-auto">PC 켤 때 함께 시작</strong><span>창 없이 작업 표시줄 옆에서 기다려요</span></div>
+        <label class="clay-switch"><input id="autoStart" type="checkbox" aria-labelledby="l-auto"><span class="switch-track"><span class="switch-thumb"></span></span></label></div>
+      <div class="links"><button type="button" id="forget" class="link">등록한 기기 지우기</button><button type="button" id="uninstall" class="link">가상 모니터 제거</button><button type="button" id="extend" class="link">가상 모니터로 전환</button></div>
+    </section>
+  </main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

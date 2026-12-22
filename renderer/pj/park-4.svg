@@ -1,0 +1,41 @@
+<svg class="park" role="img" aria-label="박주임 활짝 웃음" viewBox="0 0 200 210" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="pj22-skin" cx="34%" cy="26%" r="76%">
+ <stop stop-color="#ffe3bd"/><stop offset=".68" stop-color="#ffbd92"/><stop offset="1" stop-color="#d47c57"/>
+</radialGradient>
+<radialGradient id="pj22-hair" cx="34%" cy="26%" r="76%">
+ <stop stop-color="#52514b"/><stop offset=".68" stop-color="#302f2e"/><stop offset="1" stop-color="#151517"/>
+</radialGradient>
+<radialGradient id="pj22-top" cx="34%" cy="26%" r="76%">
+ <stop stop-color="#ffdc89"/><stop offset=".68" stop-color="#ffaf43"/><stop offset="1" stop-color="#b55418"/>
+</radialGradient>
+<radialGradient id="pj22-pink" cx="34%" cy="26%" r="76%">
+ <stop stop-color="#ffa18b"/><stop offset=".68" stop-color="#f78e7a"/><stop offset="1" stop-color="#ea7963"/>
+</radialGradient>
+</defs>
+<ellipse cx="105" cy="197" rx="70" ry="7" opacity=".17" fill="#1a1d31"/>
+<path d="M31 182Q38 153 78 149L122 149Q163 154 169 182Q174 202 100 201Q26 202 31 182" fill="url(#pj22-top)"/>
+<rect x="68" y="137" width="64" height="31" rx="13" fill="url(#pj22-top)"/>
+<ellipse cx="100" cy="145" rx="28" ry="10" fill="#332317" opacity=".36"/>
+<g transform="rotate(6 100 138)">
+<ellipse cx="100" cy="71" rx="74" ry="63" fill="url(#pj22-hair)"/>
+<g fill="url(#pj22-skin)">
+<ellipse cx="39" cy="103" rx="15" ry="19"/><ellipse cx="161" cy="103" rx="15" ry="19"/>
+<rect x="40" y="33" width="120" height="118" rx="55"/>
+</g>
+<g fill="url(#pj22-pink)" opacity=".78">
+<ellipse cx="61" cy="112" rx="11" ry="6"/><ellipse cx="139" cy="112" rx="11" ry="6"/>
+</g>
+<path d="M68 81q9-5 18 0m28 0q9-6 18 -1" stroke="#432d25" stroke-width="4" stroke-linecap="round" fill="none"/>
+<path d="M71 99q6-10 12 0" stroke="#342521" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M117 99q6-10 12 0" stroke="#342521" stroke-width="4" fill="none" stroke-linecap="round"/>
+<ellipse cx="100" cy="109" rx="5" ry="6" fill="url(#pj22-skin)"/>
+<path d="M84 120Q100 124 116 120C115 143 85 143 84 120" fill="#47221c"/><path d="M90 132Q100 125 110 132Q100 141 90 132" fill="#fc8176"/>
+
+<g fill="url(#pj22-hair)" style="filter:drop-shadow(0px 3px 2px #4f261841)">
+<path d="M41 93Q7 69 32 43Q23 38 25 28Q37 36 49 20Q69 -3 102 12Q131 -6 154 22Q163 34 177 28Q178 37 170 42Q192 65 159 94L142 59L60 53Z"/>
+<ellipse cx="59" cy="47" rx="24" ry="31" transform="rotate(32 59 47)"/>
+<path d="M99 13C63 4 52 76 85 69Q99 64 99 13"/>
+<path d="M119 12C82 4 72 81 111 71Q101 58 119 12"/>
+<path d="M128 12C97 4 94 77 137 70Q127 52 128 12"/>
+<ellipse cx="141" cy="44" rx="22" ry="32" transform="rotate(-36 141 44)"/>
+</g></g></svg>
