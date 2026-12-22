@@ -23,3 +23,4 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;overscroll-behavi
 #typing .btn{padding:10px 14px;white-space:nowrap}
 @media (max-width:480px){#typing{flex-wrap:wrap}#typing .clay-input{flex-basis:100%}#typing .btn{flex:1}}
 #app .clay-input{outline:none}
+.hero{width:240px;height:auto}

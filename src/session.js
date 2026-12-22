@@ -3,7 +3,7 @@
 const { pickMode, placeBeside } = require('./modes');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-function createSession({ win32, electronScreen, desktopCapturer, command, getSettings, saveAttached, onError, graceMs = 6000 }) {
+function createSession({ win32, electronScreen, desktopCapturer, command, getSettings, saveAttached, onError, graceMs = 15000 }) {
   let queue = Promise.resolve();
   let id = 0;
   let rect = null;

@@ -14,7 +14,7 @@ const FILES = {
   '/ipad.css': ['ipad/ipad.css', 'text/css; charset=utf-8'],
   '/pj/clay.css': ['renderer/pj/clay.css', 'text/css; charset=utf-8'],
   '/pj/PretendardVariable.woff2': ['renderer/pj/PretendardVariable.woff2', 'font/woff2'],
-  '/pj/park-2.svg': ['renderer/pj/park-2.svg', 'image/svg+xml'],
+  '/side-screen.svg': ['renderer/img/side-screen.svg', 'image/svg+xml'],
   '/icon.png': ['build/icon.png', 'image/png'],
 };
 const CSP = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' ws:; frame-ancestors 'none'; base-uri 'none'";
@@ -68,9 +68,9 @@ function createServer({ pairing, onConnect, onMessage, onDisconnect }) {
 
   function accept(ws) {
     let authed = false;
-    ws.alive = true;
+    ws.missed = 0;
     const timer = setTimeout(() => { if (!authed) ws.close(); }, 180000);
-    ws.on('pong', () => { ws.alive = true; });
+    ws.on('pong', () => { ws.missed = 0; });
     ws.on('error', () => {});
     ws.on('close', () => {
       clearTimeout(timer);
@@ -101,8 +101,8 @@ function createServer({ pairing, onConnect, onMessage, onDisconnect }) {
 
   const heartbeat = setInterval(() => {
     for (const ws of wss.clients) {
-      if (!ws.alive) { ws.terminate(); continue; }
-      ws.alive = false;
+      // 와이파이가 잠깐 막힌 것으로 끊지 않게 세 번까지 기다린다
+      if (++ws.missed > 3) { ws.terminate(); continue; }
       ws.ping();
     }
   }, 4000);

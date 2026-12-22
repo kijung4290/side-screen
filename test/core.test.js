@@ -7,7 +7,7 @@ const { createPairing } = require('../src/pairing');
 const { createInput } = require('../src/input');
 const { createServer, isDirectHost, isLanAddress, lanAddresses } = require('../src/server');
 const { createSession } = require('../src/session');
-const { createGesture } = require('../ipad/gesture');
+const { createGesture, settleSize } = require('../ipad/gesture');
 
 test('해상도: 모두 짝수이고 설정 파일에 전부 들어간다', () => {
   const modes = allModes();
@@ -116,6 +116,12 @@ test('손동작: 누르기·끌기·길게 누르기·두 손가락 스크롤', 
   assert.deepEqual(f.out, ['m', 'w']);
 });
 
+test('화면 크기: 키보드와 주소창은 무시하고, 회전과 꽉 찬 화면만 알린다', () => {
+  const known = { w: 1133, h: 700 };
+  for (const h of [744, 670, 360]) assert.equal(settleSize(known, { w: 1133, h }), known);
+  assert.deepEqual(settleSize(known, { w: 744, h: 1089 }), { w: 744, h: 1089 });
+  assert.deepEqual(settleSize(known, { w: 1133, h: 744 }, true), { w: 1133, h: 744 });
+});
 test('서버: 사설망 주소와 IP 주소로 온 요청만 받는다', () => {
   for (const ok of ['192.168.0.4', '::ffff:10.1.1.1', '172.16.0.1', '127.0.0.1']) assert.ok(isLanAddress(ok), ok);
   for (const no of ['8.8.8.8', '172.32.0.1', '100.68.1.1', '', undefined]) assert.ok(!isLanAddress(no), String(no));

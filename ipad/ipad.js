@@ -33,6 +33,7 @@ function panel(title, text, { form = false, action = null } = {}) {
 const showStage = () => { $('panel').hidden = true; $('tools').hidden = !$('typing').hidden; };
 
 const size = () => ({ w: Math.round(innerWidth), h: Math.round(innerHeight) });
+let known = size(); // PC에 알린 크기. 다시 연결할 때도 이 값을 쓴다
 function deviceName() {
   const agent = navigator.userAgent;
   if (/iPhone/.test(agent)) return '아이폰';
@@ -57,7 +58,7 @@ function connect() {
     setTimeout(connect, 1500);
   };
 }
-const hello = () => sendJson({ type: 'hello', secret, code, name: deviceName(), ...size() });
+const hello = () => sendJson({ type: 'hello', secret, code, name: deviceName(), ...known });
 
 function closePeer() {
   clearTimeout(fallbackTimer);
@@ -233,12 +234,21 @@ $('full').onclick = () => {
 
 // ── 회전·창 크기 ──
 let sizeTimer;
+let forceSize = false;
 addEventListener('resize', () => {
-  // 번호 입력 중 키보드가 올라온 것은 화면 크기 변화로 보지 않는다
-  if (document.activeElement === $('code') || !$('typing').hidden) return;
   clearTimeout(sizeTimer);
-  sizeTimer = setTimeout(() => sendJson({ type: 'size', ...size() }), 400);
+  sizeTimer = setTimeout(() => {
+    const next = settleSize(known, size(), forceSize);
+    forceSize = false;
+    if (next.w === known.w && next.h === known.h) return;
+    known = next;
+    sendJson({ type: 'size', ...known });
+  }, 400);
 });
+// 꽉 찬 화면은 직접 고른 것이므로 높이만 바뀌어도 맞춘다
+for (const event of ['fullscreenchange', 'webkitfullscreenchange']) {
+  document.addEventListener(event, () => { forceSize = true; dispatchEvent(new Event('resize')); });
+}
 document.addEventListener('visibilitychange', () => { if (!document.hidden && video.srcObject && video.paused && pc) play(); });
 
 $('pair').addEventListener('submit', e => {

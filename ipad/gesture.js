@@ -54,6 +54,12 @@
       },
     };
   }
-  if (typeof module !== 'undefined') module.exports = { createGesture };
-  else root.createGesture = createGesture;
+  // PC에 알릴 화면 크기. 폭이 그대로면 키보드나 주소창 때문에 높이만 바뀐 것이라 무시한다.
+  // 알리면 PC가 가상 모니터 해상도를 바꾸면서 모든 모니터가 깜빡인다.
+  function settleSize(known, now, force = false) {
+    if (!known || force || Math.abs(now.w - known.w) > 2) return now;
+    return known;
+  }
+  if (typeof module !== 'undefined') module.exports = { createGesture, settleSize };
+  else Object.assign(root, { createGesture, settleSize });
 })(typeof window === 'undefined' ? globalThis : window);

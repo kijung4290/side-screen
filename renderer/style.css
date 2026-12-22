@@ -24,8 +24,10 @@ dd{font-size:1.16rem;font-weight:800;user-select:text}
 .desk.left{flex-direction:row-reverse}
 .screen{display:grid;place-items:center;font-weight:800;color:var(--ink-secondary);background:var(--surface-sub);box-shadow:6px 9px 18px var(--shadow-drop),inset 0 0 0 7px var(--surface-card),inset 3px 4px 16px var(--inner-shade)}
 .pc{width:186px;height:116px;border-radius:15px 17px 14px 16px}
-.pad{width:112px;height:82px;border-radius:14px 16px 15px 13px;background:var(--clay-blue-soft)}
-.pad img{width:56px;height:56px}
+.pad{width:112px;height:82px;font-size:.84rem;color:var(--clay-blue-text);border-radius:14px 16px 15px 13px;background:var(--clay-blue-soft)}
+.link-arrow{width:34px;flex:none;fill:none;stroke:var(--clay-blue);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.desk.left .link-arrow{transform:scaleX(-1)}
+.hero{width:264px;height:auto}
 .settings{display:flex;flex-direction:column;gap:18px;justify-content:center}
 fieldset{border:0;min-width:0}
 legend{font-size:.94rem;font-weight:700;padding-bottom:8px}

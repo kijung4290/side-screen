@@ -36,6 +36,7 @@ function render(s) {
     const t = s.client.stats;
     $('device').textContent = `연결된 기기: ${s.client.name}`;
     $('how').textContent = extended ? `마우스를 화면 ${s.settings.side === 'left' ? '왼쪽' : '오른쪽'} 끝으로 밀면 이 기기로 넘어가요.` : '지금 PC 화면을 그대로 보여 주고 있어요.';
+    $('pad-label').textContent = s.client.name;
     $('desk').classList.toggle('left', s.settings.side === 'left');
     $('res').textContent = t.width ? `${t.width}×${t.height}` : '–';
     $('fps').textContent = t.fps == null ? '–' : `${Math.round(t.fps)}장`;

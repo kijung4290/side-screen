@@ -17,7 +17,7 @@
 | 최신 설치 파일 | https://github.com/kijung4290/side-screen/releases/latest |
 | GitHub 저장소 (소스·업데이트 내역) | https://github.com/kijung4290/side-screen |
 
-이 글은 `v0.2.0` 기준입니다. 설치 파일 이름은 `SideScreen-Setup-0.2.0-x64.exe`입니다.
+이 글은 `v0.2.1` 기준입니다. 설치 파일 이름은 `SideScreen-Setup-0.2.1-x64.exe`입니다.
 
 ### 이런 분께 맞습니다
 
