@@ -1,6 +1,7 @@
 'use strict';
 // Windows 디스플레이·마우스 API (user32). 구조체는 x64 오프셋을 직접 쓴다.
 const koffi = require('koffi');
+const ccd = require('./ccd');
 const user32 = koffi.load('user32.dll');
 
 const EnumDisplayDevicesW = user32.func('int __stdcall EnumDisplayDevicesW(void *device, uint32_t index, void *info, uint32_t flags)');
@@ -85,9 +86,25 @@ function applyMode(name, rect) {
     dm.writeUInt32LE(rect.hz || 60, 184);
   }
   dm.writeUInt32LE(fields, 72);
+  let step = '등록';
   let code = ChangeDisplaySettingsExW(name, dm, null, CDS.UPDATEREGISTRY | CDS.NORESET, null);
-  if (code === 0) code = ChangeDisplaySettingsExW(null, null, null, 0, null);
-  if (code !== 0) throw new Error(`화면 설정을 바꾸지 못했어요 (코드 ${code})`);
+  if (code === 0) { step = '적용'; code = ChangeDisplaySettingsExW(null, null, null, 0, null); }
+  // 성공이라고 답하고도 바뀌지 않는 PC가 있어 실제 상태까지 본다
+  const attached = () => listAdapters().some(a => a.name === name && a.attached);
+  if (code === 0 && attached() === Boolean(rect)) return;
+  const first = `${step} ${code}`;
+  try { ccd.apply(name, rect); } catch (error) { throw displayError(first, error.message); }
+  if (attached() !== Boolean(rect)) throw displayError(first, '바뀌지 않음');
+}
+
+const isRemote = () => GetSystemMetrics(0x1000) !== 0;
+function displayError(first, second) {
+  const hint = isRemote()
+    ? '원격 데스크톱으로 접속한 상태에서는 모니터를 붙일 수 없어요. PC 앞에서 직접 로그인해 주세요.'
+    : 'PC가 잠겨 있으면 풀고, 그래도 안 되면 PC를 다시 시작해 주세요.';
+  const error = new Error(`가상 모니터를 바꾸지 못했어요. ${hint} (코드 ${first} / ${second})`);
+  error.detail = { remote: isRemote(), adapters: listAdapters().filter(a => a.attached || a.virtual) };
+  return error;
 }
 
 const attach = (name, rect) => applyMode(name, rect);

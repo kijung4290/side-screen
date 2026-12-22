@@ -158,7 +158,7 @@ test('서버: 등록 전에는 아무것도 못 하고, 다른 사이트의 접�
   assert.deepEqual(events, ['connect', 'size', 'gone']);
 });
 
-function sessionFixture() {
+function sessionFixture(failures = 0) {
   const log = [];
   const virtual = { name: 'V', virtual: true, attached: false, mode: null };
   const pc = { name: 'P', primary: true, attached: true, virtual: false, mode: { x: 0, y: 0, width: 1920, height: 1200 } };
@@ -166,13 +166,13 @@ function sessionFixture() {
   const s = createSession({
     win32: {
       findVirtual: () => virtual, listAdapters: () => [pc, virtual], listModes: () => allModes(), currentMode: () => virtual.mode,
-      attach: (_n, r) => { virtual.attached = true; virtual.mode = r; log.push(`attach ${r.width}x${r.height}@${r.x}`); },
+      attach: (_n, r) => { if (failures-- > 0) { log.push('거절'); throw new Error('실패'); } virtual.attached = true; virtual.mode = r; log.push(`attach ${r.width}x${r.height}@${r.x}`); },
       detach: () => { virtual.attached = false; virtual.mode = null; log.push('detach'); },
     },
     electronScreen: { getAllDisplays: () => [pc, virtual].filter(a => a.mode).map((a, id) => ({ id, nativeOrigin: a.mode })) },
     desktopCapturer: { getSources: async () => [{ display_id: '0', id: 'screen:0' }, { display_id: '1', id: 'screen:1' }] },
     command: (name, o) => log.push(`${name} ${o.sourceId || ''}`.trim()), getSettings: () => settings,
-    saveAttached: a => { settings.attached = a; }, onError: e => log.push(e.message), graceMs: 30,
+    saveAttached: a => { settings.attached = a; }, onError: e => log.push(e.message), graceMs: 30, retryMs: 5,
   });
   return { s, log, settings, virtual };
 }
@@ -186,6 +186,14 @@ test('연결 흐름: 붙이기 → 회전 → 잠깐 끊김 유지 → 떼기', 
   s.disconnect();
   await new Promise(r => setTimeout(r, 80));
   assert.deepEqual(log, ['attach 1476x1026@1920', 'start screen:1', 'attach 1026x1476@1920', 'change screen:1', 'stop', 'start screen:1', 'stop', 'detach']);
+});
+test('연결 흐름: Windows가 거절하면 세 번까지 시도하고, 그래도 안 되면 알린다', async () => {
+  const ok = sessionFixture(2);
+  await ok.s.connect({ w: 1180, h: 820 });
+  assert.deepEqual(ok.log, ['거절', '거절', 'attach 1476x1026@1920', 'start screen:1']);
+  const bad = sessionFixture(3);
+  await bad.s.connect({ w: 1180, h: 820 });
+  assert.deepEqual(bad.log, ['거절', '거절', '거절', '실패']);
 });
 test('연결 흐름: 모니터가 사라지면 다시 붙이고, 위치만 옮기면 그대로 따른다', async () => {
   const { s, log, virtual } = sessionFixture();

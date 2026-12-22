@@ -3,7 +3,7 @@
 const { pickMode, placeBeside } = require('./modes');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-function createSession({ win32, electronScreen, desktopCapturer, command, getSettings, saveAttached, onError, graceMs = 15000 }) {
+function createSession({ win32, electronScreen, desktopCapturer, command, getSettings, saveAttached, onError, graceMs = 15000, retryMs = 1000 }) {
   let queue = Promise.resolve();
   let id = 0;
   let rect = null;
@@ -38,10 +38,18 @@ function createSession({ win32, electronScreen, desktopCapturer, command, getSet
     const r = target.rect;
     if (!attached || !now || ['x', 'y', 'width', 'height'].some(k => now[k] !== r[k])) {
       saveAttached(true);
-      win32.attach(target.name, r);
+      await attach(target);
     }
     rect = win32.currentMode(target.name) || r;
     return waitForDisplay(rect);
+  }
+
+  // 모니터 구성이 바뀌는 중이면 Windows가 잠깐 거절하므로 쉬었다가 다시 시도한다
+  async function attach({ name, rect: r }) {
+    for (let left = 3; ; left--) {
+      try { return win32.attach(name, r); } catch (error) { if (left <= 1 || !live) throw error; }
+      await wait(retryMs);
+    }
   }
 
   // Windows가 새 모니터를 알리기까지 조금 걸린다

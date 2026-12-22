@@ -70,7 +70,16 @@ async function publish() {
     do { again = false; const s = await state(); if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('state', s); } while (again);
   } finally { publishing = false; }
 }
+// 다른 PC에서 난 오류도 원인을 알 수 있게 모니터 구성과 함께 남긴다
+function logError(error) {
+  try {
+    const file = path.join(app.getPath('userData'), 'errors.log');
+    if (fs.existsSync(file) && fs.statSync(file).size > 200_000) fs.renameSync(file, `${file}.old`);
+    fs.appendFileSync(file, `${new Date().toISOString()} ${app.getVersion()} ${error.message} ${JSON.stringify(error.detail || {})}\n`);
+  } catch (_) { /* 기록 실패가 앱을 멈추지 않게 한다 */ }
+}
 const fail = error => {
+  logError(error);
   notice = { kind: 'error', text: error.message };
   if (server) server.send({ type: 'error', text: error.message });
   publish();
