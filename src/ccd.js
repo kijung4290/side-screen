@@ -60,12 +60,24 @@ function withVirtual({ others, virtual, modes }, rect) {
   return { paths: [...others, path], modes: Buffer.concat([modes, mode]) };
 }
 
+// 노트북은 새 모니터가 생기면 '복제'로 켜는 일이 많다. 복제 중에는 가상 모니터가 노트북 화면의
+// 출력에 묶여 자기 경로가 사라지므로, '확장'으로 바꾼 뒤 다시 찾는다.
+const EXTEND = 0x80 | 0x04; // 적용 | 확장 구성
+function findVirtualPath(name) {
+  let now = query();
+  let virtual = now.paths.find(p => isAvailable(p) && sourceName(p) === name);
+  if (!virtual && SetDisplayConfig(0, null, 0, null, EXTEND) === 0) {
+    now = query();
+    virtual = now.paths.find(p => isAvailable(p) && sourceName(p) === name);
+  }
+  return { now, virtual };
+}
+
 function apply(name, rect) {
-  const now = query();
+  const { now, virtual } = rect ? findVirtualPath(name) : { now: query() };
   const others = now.paths.filter(p => isActive(p) && sourceName(p) !== name);
   let next = { paths: others, modes: now.modes };
   if (rect) {
-    const virtual = now.paths.find(p => isAvailable(p) && sourceName(p) === name);
     if (!virtual) throw new Error('가상 모니터 경로 없음');
     next = withVirtual({ others, virtual, modes: now.modes }, rect);
   }

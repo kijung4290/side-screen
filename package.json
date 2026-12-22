@@ -1,7 +1,7 @@
 {
   "name": "side-screen",
   "productName": "옆화면",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "아이패드를 와이파이로 연결해 Windows PC의 두 번째 모니터로 쓰는 앱",
   "main": "main.js",
