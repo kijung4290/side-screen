@@ -27,15 +27,15 @@ function render(s) {
   if (s.qr && $('qr').src !== s.qr) $('qr').src = s.qr;
   $('url').textContent = s.url ? s.url.replace('http://', '') : '';
   $('pin').textContent = s.pin;
-  $('known').textContent = s.deviceCount ? '전에 연결한 아이패드는 홈 화면의 옆화면을 열면 바로 연결돼요.' : '처음 한 번만 확인하면 다음부터는 바로 연결돼요.';
+  $('known').textContent = s.deviceCount ? '전에 연결한 기기는 홈 화면의 옆화면을 열면 바로 연결돼요.' : '처음 한 번만 확인하면 다음부터는 바로 연결돼요.';
   $('offline-title').textContent = s.serverError ? '옆화면을 시작하지 못했어요' : '네트워크에 연결해 주세요';
   $('offline-text').textContent = s.serverError || 'PC와 아이패드를 같은 와이파이(공유기)에 연결하면 QR 코드가 나타나요.';
 
   const extended = s.driver && s.settings.mode === 'extend';
   if (s.client) {
     const t = s.client.stats;
-    $('device').textContent = `${s.client.name}와 연결됐어요`;
-    $('how').textContent = extended ? `마우스를 화면 ${s.settings.side === 'left' ? '왼쪽' : '오른쪽'} 끝으로 밀면 아이패드로 넘어가요.` : '지금 PC 화면을 그대로 보여 주고 있어요.';
+    $('device').textContent = `연결된 기기: ${s.client.name}`;
+    $('how').textContent = extended ? `마우스를 화면 ${s.settings.side === 'left' ? '왼쪽' : '오른쪽'} 끝으로 밀면 이 기기로 넘어가요.` : '지금 PC 화면을 그대로 보여 주고 있어요.';
     $('desk').classList.toggle('left', s.settings.side === 'left');
     $('res').textContent = t.width ? `${t.width}×${t.height}` : '–';
     $('fps').textContent = t.fps == null ? '–' : `${Math.round(t.fps)}장`;
@@ -51,6 +51,8 @@ function render(s) {
   $('touch').checked = s.settings.touch;
   $('autoStart').checked = s.autoStart;
   $('forget').hidden = !s.deviceCount;
+  $('refresh').hidden = !s.driver || !s.outdated;
+  $('refresh').disabled = s.driverBusy;
   $('uninstall').hidden = !s.driver;
   $('uninstall').disabled = s.driverBusy;
   $('extend').hidden = s.settings.mode === 'extend';
@@ -72,6 +74,7 @@ for (const group of document.querySelectorAll('fieldset[data-key]')) {
   group.addEventListener('click', e => { const b = e.target.closest('button'); if (b) api.set(group.dataset.key, b.dataset.value).then(render); });
 }
 for (const id of ['touch', 'autoStart']) $(id).addEventListener('change', e => api.set(id, e.target.checked).then(render));
+$('refresh').onclick = () => api.driver('install').then(render);
 $('install').onclick = () => api.driver('install').then(render);
 $('uninstall').onclick = () => { if (confirm('가상 모니터를 제거할까요? 아이패드를 두 번째 모니터로 쓸 수 없게 돼요.')) api.driver('uninstall').then(render); };
 $('mirror').onclick = () => api.set('mode', 'mirror').then(render);

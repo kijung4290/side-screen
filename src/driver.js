@@ -3,13 +3,14 @@
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { settingsXml } = require('./modes');
+const { needsRefresh, settingsXml } = require('./modes');
 
 const MESSAGES = {
   0: '', 3010: '설치했어요. PC를 다시 시작하면 쓸 수 있어요.',
   20: '드라이버 파일이 원본과 달라 설치를 멈췄어요. 앱을 다시 설치해 주세요.',
   21: '가상 모니터 장치를 만들지 못했어요.',
   22: '드라이버를 설치하지 못했어요. Windows가 묻는 창에서 [설치]를 눌러야 해요.',
+  24: '가상 모니터를 다시 시작하지 못했어요. PC를 다시 시작해 주세요.',
   1223: '관리자 권한 확인을 취소했어요.',
 };
 const quote = v => `'${String(v).replace(/'/g, "''")}'`;
@@ -29,4 +30,10 @@ function runDriver({ action, resourceDir, appExe, dataDir }) {
     }));
   });
 }
-module.exports = { runDriver };
+// 앱이 업데이트되어 해상도 목록이 바뀌었는지 확인한다. 적용은 설치 스크립트가 관리자 권한으로 장치를 다시 시작해서 한다.
+// 드라이버의 RELOAD_DRIVER 명령은 드라이버를 비정상 종료시키고, 다섯 번이면 장치가 꺼지므로 쓰지 않는다.
+const SETTINGS = 'C:\\VirtualDisplayDriver\\vdd_settings.xml';
+function modesOutdated(file = SETTINGS) {
+  try { return needsRefresh(fs.readFileSync(file, 'utf8')); } catch (_) { return false; }
+}
+module.exports = { modesOutdated, runDriver };

@@ -1,5 +1,5 @@
 'use strict';
-// 아이패드에서 온 터치 동작을 마우스 입력으로 바꾼다. 좌표는 화면 안 0~1 비율이다.
+// 아이패드에서 온 터치와 글자를 PC 입력으로 바꾼다. 좌표는 화면 안 0~1 비율이다.
 function createInput({ api, getRect, isEnabled }) {
   const { MOUSE } = api;
   let down = false;
@@ -19,6 +19,13 @@ function createInput({ api, getRect, isEnabled }) {
     if (!isEnabled()) return release();
     if (!Array.isArray(message) || message.length > 3) return;
     const [type, a = 0, b = 0] = message;
+    if (type === 't') {
+      if (typeof a !== 'string' || a.length > 2000) return;
+      const lines = a.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').split('\n');
+      lines.forEach((line, i) => { if (i) api.pressKey('enter'); api.typeText(line); });
+      return;
+    }
+    if (type === 'k') { if (a === 'enter' || a === 'backspace') api.pressKey(a); return; }
     if (!Number.isFinite(a) || !Number.isFinite(b)) return;
     if (type === 'm') move(a, b);
     else if (type === 'd') {

@@ -63,7 +63,12 @@ function createSession({ win32, electronScreen, desktopCapturer, command, getSet
 
   function release() {
     const adapter = win32.findVirtual();
-    if (adapter && adapter.attached) win32.detach(adapter.name);
+    if (adapter && adapter.attached) {
+      // 화면 구성이 바뀌는 순간에는 Windows가 거절할 수 있어 몇 번 더 시도한다
+      for (let left = 3; ; left--) {
+        try { win32.detach(adapter.name); break; } catch (error) { if (left <= 1) throw error; }
+      }
+    }
     saveAttached(false);
     rect = null;
   }
@@ -91,6 +96,20 @@ function createSession({ win32, electronScreen, desktopCapturer, command, getSet
         if (!live || signature() === applied) return;
         applied = signature();
         if (!usesVirtual()) { const a = win32.findVirtual(); if (a && a.attached && getSettings().attached) release(); }
+        const sourceId = await prepareDisplay();
+        if (live) command('change', options(sourceId));
+      });
+    },
+    // 절전 해제나 그래픽 드라이버 갱신으로 모니터가 다시 만들어지면 붙이고 다시 캡처한다
+    recheck(captureEnded = false) {
+      if (!live) return queue;
+      return run(async () => {
+        if (!live || !rect) return;
+        if (usesVirtual()) {
+          const { attached, mode } = win32.findVirtual();
+          const sameSize = attached && mode && mode.width === rect.width && mode.height === rect.height;
+          if (sameSize && !captureEnded) { rect = mode; return; } // 사용자가 위치만 옮긴 경우는 그대로 따른다
+        } else if (!captureEnded) return;
         const sourceId = await prepareDisplay();
         if (live) command('change', options(sourceId));
       });

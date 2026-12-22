@@ -104,6 +104,31 @@ function sendMouse(flags, dx = 0, dy = 0, data = 0) {
   return SendInput(1, input, 40) === 1;
 }
 
+const KEYS = { enter: 0x0D, backspace: 0x08 };
+function sendKeys(events) {
+  const inputs = Buffer.alloc(40 * events.length);
+  events.forEach(({ vk = 0, scan = 0, flags = 0 }, i) => {
+    const at = i * 40;
+    inputs.writeUInt32LE(1, at);
+    inputs.writeUInt16LE(vk, at + 8);
+    inputs.writeUInt16LE(scan, at + 10);
+    inputs.writeUInt32LE(flags, at + 12);
+  });
+  return SendInput(events.length, inputs, 40) === events.length;
+}
+const KEYUP = 2;
+const UNICODE = 4;
+const pressKey = name => sendKeys([{ vk: KEYS[name] }, { vk: KEYS[name], flags: KEYUP }]);
+// 한/영 상태와 상관없이 글자 그대로 넣는다
+function typeText(text) {
+  const events = [];
+  for (let i = 0; i < text.length; i++) {
+    const scan = text.charCodeAt(i);
+    events.push({ scan, flags: UNICODE }, { scan, flags: UNICODE | KEYUP });
+  }
+  return !events.length || sendKeys(events);
+}
+
 // 실제 픽셀 좌표를 가상 데스크톱 전체 기준 0~65535로 바꿔 보낸다
 function moveTo(x, y) {
   const left = GetSystemMetrics(76);
@@ -115,4 +140,4 @@ function moveTo(x, y) {
   return sendMouse(MOUSE.MOVE | MOUSE.ABSOLUTE | MOUSE.VIRTUALDESK, nx, ny);
 }
 
-module.exports = { MOUSE, attach, currentMode, detach, findVirtual, listAdapters, listModes, moveTo, sendMouse };
+module.exports = { MOUSE, attach, currentMode, detach, findVirtual, listAdapters, listModes, moveTo, pressKey, sendMouse, typeText };

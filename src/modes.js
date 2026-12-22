@@ -6,6 +6,9 @@ const IPAD_POINTS = [
   [1024, 768], [1080, 810], [1112, 834], [1133, 744], [1180, 820],
   [1194, 834], [1210, 834], [1366, 1024], [1376, 1032],
 ];
+// 안드로이드 태블릿(16:10)과 휴대폰(약 20:9). 휴대폰은 작아서 확대한 크기만 쓴다.
+const OTHER_MODES = [[1280, 800], [1600, 1000], [1920, 1200], [2560, 1600], [1400, 640], [1760, 800]];
+const isPhone = points => Math.min(points.w, points.h) < 500;
 // 글자 크기: 배율이 작을수록 글자가 크게 보인다
 const SCALES = { large: 1, normal: 1.25, small: 1.5, sharp: 2 };
 const even = n => Math.round(n / 2) * 2;
@@ -19,13 +22,14 @@ function allModes() {
       add(even(h * scale), even(w * scale));
     }
   }
+  for (const [w, h] of OTHER_MODES) { add(w, h); add(h, w); }
   add(1920, 1080);
   return [...seen.values()];
 }
 
 // 비율이 가장 가까운 것을 먼저, 그다음 크기가 가까운 것을 고른다
 function pickMode(points, textSize, available) {
-  const scale = SCALES[textSize] || SCALES.normal;
+  const scale = (SCALES[textSize] || SCALES.normal) * (isPhone(points) ? 1.5 : 1);
   const width = points.w * scale;
   const height = points.h * scale;
   let best = null;
@@ -51,9 +55,17 @@ function placeBeside(others, size, side) {
   };
 }
 
+// 이 앱이 만든 설정 파일이 예전 것이면 새 목록으로 바꿔야 한다. 다른 프로그램의 설정은 건드리지 않는다.
+function needsRefresh(current) {
+  if (!current.includes('<!-- side-screen -->')) return false;
+  const list = text => (text.match(/<resolution>[\s\S]*?<\/resolution>/g) || []).map(r => r.replace(/\s/g, '')).join();
+  return list(current) !== list(settingsXml());
+}
+
+// 주사율은 g_refresh_rate로만 준다. 해상도마다 또 적으면 목록이 두 배(146개)가 되어 Windows가 모니터를 거절한다.
 function settingsXml() {
   const resolutions = allModes().map(m =>
-    `        <resolution><width>${m.width}</width><height>${m.height}</height><refresh_rate>60</refresh_rate></resolution>`).join('\r\n');
+    `        <resolution><width>${m.width}</width><height>${m.height}</height></resolution>`).join('\r\n');
   return `<?xml version='1.0' encoding='utf-8'?>
 <!-- side-screen -->
 <vdd_settings>
@@ -70,4 +82,4 @@ ${resolutions}
 `;
 }
 
-module.exports = { SCALES, allModes, pickMode, placeBeside, settingsXml };
+module.exports = { SCALES, allModes, pickMode, needsRefresh, placeBeside, settingsXml };

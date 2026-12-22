@@ -14,7 +14,7 @@ const { createInput } = require('./src/input');
 const { createPairing } = require('./src/pairing');
 const { createServer, lanAddresses } = require('./src/server');
 const { createSession } = require('./src/session');
-const { runDriver } = require('./src/driver');
+const { modesOutdated, runDriver } = require('./src/driver');
 const { startUpdates } = require('./src/updater');
 
 const REPOSITORY = 'kijung4290/side-screen';
@@ -57,7 +57,7 @@ async function state() {
   return {
     version: app.getVersion(), url, pin, notice, serverError, driverBusy, client, settings: options,
     qr: url ? await QRCode.toDataURL(`${url}/#p=${token}`, { margin: 1, width: 360, color: { dark: '#191F28', light: '#FFFFFF' } }) : null,
-    driver: Boolean(win32.findVirtual()), autoStart: app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin,
+    driver: Boolean(win32.findVirtual()), outdated: modesOutdated(), autoStart: app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin,
     deviceCount: devices.length, rect: session.rect(),
   };
 }
@@ -109,7 +109,7 @@ function watchOffer() {
     if (++retries > 2) return fail(new Error('화면 캡처가 시작되지 않아요. 옆화면을 껐다 켠 뒤 다시 연결해 주세요.'));
     reloadCapture();
     session.retry();
-  }, 5000);
+  }, 10000);
 }
 function createCaptureWindow() {
   captureWindow = new BrowserWindow({
@@ -133,6 +133,7 @@ ipcMain.on('capture:input', fromCapture(message => input.handle(message)));
 ipcMain.on('capture:frame', fromCapture(buffer => server.sendFrame(Buffer.from(buffer))));
 ipcMain.on('capture:report', fromCapture(report => {
   if (!client || report.session !== session.id()) return;
+  if (report.ended) { setTimeout(() => session.recheck(true), 1000); return; }
   if (report.error) { clearTimeout(offerTimer); return fail(new Error(`화면을 보내지 못했어요. ${report.error}`)); }
   client.stats = { ...client.stats, ...report };
   publish();
@@ -171,6 +172,9 @@ ipcMain.handle('driver', fromMain(async action => {
     for (let i = 0; i < 20 && !win32.findVirtual(); i++) await new Promise(r => setTimeout(r, 250));
     await new Promise(r => setTimeout(r, 1500));
     const adapter = win32.findVirtual();
+    if (adapter && !adapter.attached && !win32.listModes(adapter.name).length && !result.message) {
+      notice = { kind: 'error', text: '드라이버는 설치됐지만 가상 모니터가 아직 켜지지 않았어요. PC를 다시 시작해 주세요.' };
+    }
     if (client) session.update();
     else if (adapter && adapter.attached) { try { win32.detach(adapter.name); } catch (error) { fail(error); } }
   }
@@ -223,6 +227,9 @@ else {
     });
     // 지난번에 비정상 종료됐다면 남아 있는 가상 모니터를 정리한다
     try { session.releaseNow(); } catch (_) { /* 연결할 때 다시 시도 */ }
+    let displayTimer = null;
+    const displaysChanged = () => { clearTimeout(displayTimer); displayTimer = setTimeout(() => session.recheck(), 1500); };
+    for (const event of ['display-added', 'display-removed', 'display-metrics-changed']) screen.on(event, displaysChanged);
     createCaptureWindow();
     createMainWindow(!process.argv.includes('--hidden'));
     createTray();

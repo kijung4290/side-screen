@@ -12,3 +12,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;overscroll-behavi
 #panel label{font-size:.9rem;font-weight:600;color:var(--ink-secondary)}
 #code{font-size:1.9rem;text-align:center;letter-spacing:.28em;user-select:text;-webkit-user-select:text}
 #hint{font-size:.86rem;padding-top:6px}
+#app>[hidden]{display:none!important}
+#stage{transition:transform .18s ease}
+#tools{position:absolute;left:max(8px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;opacity:.55}
+#tools:active{opacity:1}
+.tool{width:46px;height:46px;border:0;padding:10px;border-radius:15px 17px 14px 16px;background:var(--surface-card);box-shadow:4px 6px 12px var(--shadow-deep),inset 2px 3px 5px var(--inner-light),inset -3px -4px 6px var(--inner-shade)}
+.tool svg{display:block;width:100%;height:100%;fill:none;stroke:var(--ink-primary);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#typing{position:absolute;z-index:2;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(720px,calc(100% - 20px));padding:10px;display:flex;gap:8px}
+#typing .clay-input{flex:1;min-width:0;font-size:16px;user-select:text;-webkit-user-select:text}
+#typing .btn{padding:10px 14px;white-space:nowrap}
+@media (max-width:480px){#typing{flex-wrap:wrap}#typing .clay-input{flex-basis:100%}#typing .btn{flex:1}}
+#app .clay-input{outline:none}

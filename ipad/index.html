@@ -19,6 +19,16 @@
     <video id="video" autoplay muted playsinline></video>
     <canvas id="canvas" hidden></canvas>
   </div>
+  <div id="tools" hidden>
+    <button id="keys" class="tool" type="button" aria-label="키보드로 입력" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="3"/><path d="M6.5 9.5h.01M10 9.5h.01M14 9.5h.01M17.5 9.5h.01M6.5 12.5h.01M10 12.5h.01M14 12.5h.01M17.5 12.5h.01M8.5 15.5h7"/></svg></button>
+    <button id="full" class="tool" type="button" aria-label="꽉 찬 화면" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>
+  </div>
+  <form id="typing" class="clay-surface" hidden>
+    <input id="line" class="clay-input" type="text" autocomplete="off" autocapitalize="off" enterkeyhint="send" maxlength="2000" aria-label="PC에 입력할 글" placeholder="PC에 입력할 글">
+    <button id="insert" class="btn btn-weak" type="button">넣기</button>
+    <button class="btn btn-primary">보내기</button>
+    <button id="hide" class="btn btn-secondary" type="button">닫기</button>
+  </form>
   <main id="panel">
     <section class="clay-surface card">
       <img src="/pj/park-2.svg" alt="" width="104" height="104">
@@ -30,7 +40,7 @@
         <button class="btn btn-primary btn-lg">연결하기</button>
       </form>
       <button id="action" class="btn btn-primary btn-lg" type="button" hidden></button>
-      <p id="hint" hidden>Safari의 <b>공유 → 홈 화면에 추가</b>로 열면 주소창 없이 꽉 찬 화면으로 쓸 수 있어요.</p>
+      <p id="hint" hidden>브라우저 메뉴의 <b>홈 화면에 추가</b>로 열면 주소창 없이 꽉 찬 화면으로 쓸 수 있어요.</p>
     </section>
   </main>
 </div>

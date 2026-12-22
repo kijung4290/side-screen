@@ -7,13 +7,17 @@ let sender = null;
 let frames = null;
 let statTimer = null;
 let previous = null;
+let current = null;   // 지금 캡처 중인 화면 정보
+let silentTicks = 0;  // 연결됐는데 장면이 하나도 안 나간 시간(초)
 
 async function capture({ sourceId, width, height, quality }) {
   const next = await navigator.mediaDevices.getUserMedia({
     audio: false,
     video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: sourceId, maxWidth: width, maxHeight: height, maxFrameRate: 60 } },
   });
-  next.getVideoTracks()[0].contentHint = quality === 'sharp' ? 'detail' : 'motion';
+  const track = next.getVideoTracks()[0];
+  track.contentHint = quality === 'sharp' ? 'detail' : 'motion';
+  track.onended = () => { if (stream === next) bridge.report({ session, ended: true }); };
   return next;
 }
 const stopStream = s => s && s.getTracks().forEach(t => t.stop());
@@ -40,6 +44,8 @@ async function start(options) {
   const next = await capture(options);
   if (mine !== session) return stopStream(next);
   stream = next;
+  current = options;
+  silentTicks = 0;
   const peer = new RTCPeerConnection();
   pc = peer;
   peer.quality = options.quality;
@@ -80,6 +86,7 @@ async function change(options) {
   if (options.session !== session) return stopStream(next);
   const old = stream;
   stream = next;
+  current = options;
   if (sender) { await sender.replaceTrack(next.getVideoTracks()[0]); await tune(options.quality); }
   if (frames) frames.video.srcObject = next;
   stopStream(old);
@@ -94,7 +101,13 @@ async function stats(peer, id) {
     if (s.type === 'outbound-rtp' && s.kind === 'video') out = s;
     if (s.type === 'candidate-pair' && s.nominated && s.currentRoundTripTime != null) rtt = s.currentRoundTripTime;
   });
-  if (!out || peer !== pc) return;
+  if (peer !== pc) return;
+  // 멈춘 화면에서는 첫 장면을 놓칠 수 있다. 2초간 하나도 안 나갔으면 다시 캡처한다.
+  if (peer.connectionState === 'connected' && !(out && out.framesSent)) {
+    if (++silentTicks % 2 === 0 && silentTicks <= 6) await change(current);
+    return;
+  }
+  if (!out) return;
   const mbps = previous ? ((out.bytesSent - previous.bytesSent) * 8) / (out.timestamp - previous.timestamp) / 1000 : 0;
   previous = out;
   bridge.report({
@@ -142,4 +155,12 @@ bridge.onCommand(async (name, data) => {
     bridge.report({ session: data && data.session, error: `${error.name}: ${error.message}` });
   }
 });
+// 하드웨어 인코더 조회는 처음에 1초 넘게 걸리므로 연결 전에 미리 해 둔다
+(async () => {
+  const warm = new RTCPeerConnection();
+  try {
+    warm.addTransceiver('video', { direction: 'sendonly' });
+    await warm.createOffer();
+  } catch (_) { /* 연결할 때 다시 한다 */ } finally { warm.close(); }
+})();
 bridge.ready();

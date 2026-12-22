@@ -61,9 +61,19 @@ try {
   }
 
   # 4) 장치 만들고 드라이버 연결
-  $existing = Get-VddDevice
-  if ($existing.Count) {
-    foreach ($d in $existing) { & pnputil.exe /restart-device $d.InstanceId | Out-Null; Log "restart-device $LASTEXITCODE" }
+  # PowerShell 5.1은 결과가 하나면 배열을 풀어 버리므로 @()로 다시 감싼다
+  $existing = @(Get-VddDevice)
+  if ($existing.Count -gt 0) {
+    if ((Get-ItemProperty $Marker -ErrorAction SilentlyContinue).InstalledDriver -eq 1) {
+      foreach ($d in ($existing | Select-Object -Skip 1)) { & pnputil.exe /remove-device $d.InstanceId | Out-Null; Log "remove duplicate $($d.InstanceId) $LASTEXITCODE" }
+      $existing = @($existing[0])
+    }
+    foreach ($d in $existing) {
+      & pnputil.exe /restart-device $d.InstanceId | Out-Null
+      Log "restart-device $LASTEXITCODE"
+      if ($LASTEXITCODE -eq 3010) { exit 3010 }
+      if ($LASTEXITCODE -ne 0) { exit 24 }
+    }
     exit 0
   }
   Add-Type -TypeDefinition @'

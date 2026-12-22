@@ -21,6 +21,8 @@ let usingFrames = false;
 
 function panel(title, text, { form = false, action = null } = {}) {
   $('panel').hidden = false;
+  $('tools').hidden = true;
+  if (!$('typing').hidden) closeTyping();
   $('title').textContent = title;
   $('text').textContent = text;
   $('pair').hidden = !form;
@@ -28,10 +30,16 @@ function panel(title, text, { form = false, action = null } = {}) {
   if (action) { $('action').textContent = action.label; $('action').onclick = action.run; }
   $('hint').hidden = standalone;
 }
-const showStage = () => { $('panel').hidden = true; };
+const showStage = () => { $('panel').hidden = true; $('tools').hidden = !$('typing').hidden; };
 
 const size = () => ({ w: Math.round(innerWidth), h: Math.round(innerHeight) });
-const deviceName = () => (/iPhone/.test(navigator.userAgent) ? '아이폰' : /iPad|Macintosh/.test(navigator.userAgent) ? '아이패드' : '브라우저');
+function deviceName() {
+  const agent = navigator.userAgent;
+  if (/iPhone/.test(agent)) return '아이폰';
+  if (/iPad/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)) return '아이패드';
+  if (/Android/.test(agent)) return /Mobile/.test(agent) ? '안드로이드 휴대폰' : '안드로이드 태블릿';
+  return '브라우저';
+}
 const sendJson = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
 
 function connect() {
@@ -152,24 +160,82 @@ function toRatio(x, y) {
   const scale = Math.min(box.width / w, box.height / h);
   return [(x - box.left - (box.width - w * scale) / 2) / (w * scale), (y - box.top - (box.height - h * scale) / 2) / (h * scale)];
 }
+function sendInput(m) {
+  if (channel && channel.readyState === 'open') channel.send(JSON.stringify(m));
+  else sendJson({ type: 'input', m });
+}
 const gesture = createGesture({
   toRatio,
-  send(m) {
-    if (channel && channel.readyState === 'open') channel.send(JSON.stringify(m));
-    else sendJson({ type: 'input', m });
-  },
+  send: sendInput,
 });
 const points = e => [...e.touches].map(t => ({ x: t.clientX, y: t.clientY }));
 for (const [event, name] of [['touchstart', 'start'], ['touchmove', 'move'], ['touchend', 'end'], ['touchcancel', 'cancel']]) {
-  $('stage').addEventListener(event, e => { e.preventDefault(); gesture[name](points(e)); }, { passive: false });
+  $('stage').addEventListener(event, e => {
+    e.preventDefault();
+    if (event === 'touchstart') touchedY = e.touches[0].clientY + lift;
+    gesture[name](points(e));
+    if (event === 'touchend') liftStage();
+  }, { passive: false });
 }
 for (const event of ['gesturestart', 'contextmenu']) document.addEventListener(event, e => e.preventDefault());
+
+// ── 글자 입력 ──
+// 한글은 조합 중에 보내면 깨지므로 입력 줄에서 완성한 글을 한꺼번에 보낸다
+let touchedY = Infinity; // 마지막으로 누른 높이. 대개 글을 넣을 채팅창 자리다
+let lift = 0;
+function liftStage() {
+  const view = window.visualViewport;
+  const covered = view && !$('typing').hidden ? Math.max(0, fullHeight - view.height) : 0;
+  const target = Math.min(touchedY, fullHeight) - (fullHeight - covered) * 0.7;
+  lift = covered > 80 ? Math.max(0, Math.min(covered, target)) : 0;
+  $('stage').style.transform = lift ? `translateY(${-lift}px)` : '';
+  scrollTo(0, 0);
+}
+let fullHeight = innerHeight;
+function closeTyping() {
+  $('line').blur();
+  $('typing').hidden = true;
+  $('keys').setAttribute('aria-expanded', 'false');
+  $('tools').hidden = !$('panel').hidden;
+  liftStage();
+}
+function sendLine(enter) {
+  const text = $('line').value;
+  if (text) sendInput(['t', text]);
+  if (enter) sendInput(['k', 'enter']);
+  $('line').value = '';
+  $('line').focus();
+}
+$('keys').onclick = () => {
+  fullHeight = innerHeight;
+  $('typing').hidden = false;
+  $('tools').hidden = true;
+  $('keys').setAttribute('aria-expanded', 'true');
+  $('line').focus();
+};
+$('hide').onclick = closeTyping;
+$('insert').onclick = () => sendLine(false);
+$('typing').addEventListener('submit', e => { e.preventDefault(); sendLine(true); });
+$('line').addEventListener('keydown', e => {
+  if (e.isComposing || e.keyCode === 229) return;
+  // 입력 줄이 비어 있을 때의 지우기는 PC에 있는 글을 지운다
+  if (e.key === 'Backspace' && !$('line').value) { e.preventDefault(); sendInput(['k', 'backspace']); }
+});
+if (window.visualViewport) visualViewport.addEventListener('resize', liftStage);
+
+const root = document.documentElement;
+const goFull = root.requestFullscreen || root.webkitRequestFullscreen;
+$('full').hidden = standalone || !goFull;
+$('full').onclick = () => {
+  if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else Promise.resolve(goFull.call(root)).catch(() => {});
+};
 
 // ── 회전·창 크기 ──
 let sizeTimer;
 addEventListener('resize', () => {
   // 번호 입력 중 키보드가 올라온 것은 화면 크기 변화로 보지 않는다
-  if (document.activeElement === $('code')) return;
+  if (document.activeElement === $('code') || !$('typing').hidden) return;
   clearTimeout(sizeTimer);
   sizeTimer = setTimeout(() => sendJson({ type: 'size', ...size() }), 400);
 });

@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { WebSocket } = require('ws');
-const { allModes, pickMode, placeBeside, settingsXml } = require('../src/modes');
+const { allModes, needsRefresh, pickMode, placeBeside, settingsXml } = require('../src/modes');
 const { createPairing } = require('../src/pairing');
 const { createInput } = require('../src/input');
 const { createServer, isDirectHost, isLanAddress, lanAddresses } = require('../src/server');
@@ -13,6 +13,9 @@ test('해상도: 모두 짝수이고 설정 파일에 전부 들어간다', () =
   const modes = allModes();
   assert.ok(modes.every(m => m.width % 2 === 0 && m.height % 2 === 0));
   assert.equal(settingsXml().match(/<resolution>/g).length, modes.length);
+  // 146개로 늘어나면 Windows가 가상 모니터를 거절한다 (실제 드라이버로 받아들여지는 개수 확인함)
+  assert.ok(modes.length <= 90);
+  assert.ok(!/<refresh_rate>/.test(settingsXml()));
 });
 test('해상도: 아이패드 에어 가로·세로와 Safari 주소창이 있는 크기', () => {
   assert.deepEqual(pickMode({ w: 1180, h: 820 }, 'normal', allModes()), { width: 1476, height: 1026 });
@@ -20,6 +23,17 @@ test('해상도: 아이패드 에어 가로·세로와 Safari 주소창이 있�
   const m = pickMode({ w: 1180, h: 746 }, 'normal', allModes());
   assert.ok(m.width > m.height);
   assert.equal(pickMode({ w: 1, h: 1 }, 'normal', []), null);
+});
+test('해상도: 휴대폰과 안드로이드 태블릿은 비율이 맞는 것을 고른다', () => {
+  for (const [w, h] of [[844, 390], [390, 844], [915, 412], [1280, 800], [800, 1280]]) {
+    const m = pickMode({ w, h }, 'normal', allModes());
+    assert.ok(Math.abs(Math.log((m.width / m.height) / (w / h))) < 0.05, `${w}x${h} → ${m.width}x${m.height}`);
+  }
+});
+test('해상도: 우리가 만든 예전 설정만 새로 고친다', () => {
+  assert.equal(needsRefresh(settingsXml()), false);
+  assert.equal(needsRefresh('<!-- side-screen --><resolution><width>1</width></resolution>'), true);
+  assert.equal(needsRefresh('<resolution><width>1</width></resolution>'), false);
 });
 test('배치: 모니터 두 대일 때 가장 바깥쪽에 붙는다', () => {
   const others = [{ x: 0, y: 0, width: 1920, height: 1200 }, { x: 1920, y: 100, width: 1000, height: 800 }];
@@ -56,13 +70,18 @@ test('기기 등록: 다섯 번 틀리면 잠기고 번호가 바뀐다', () => 
 
 function inputFixture(enabled = true) {
   const log = [];
-  const api = { MOUSE: { LEFTDOWN: 'LD', LEFTUP: 'LU', RIGHTDOWN: 'RD', RIGHTUP: 'RU', WHEEL: 'W', HWHEEL: 'H' }, moveTo: (x, y) => log.push(`${x},${y}`), sendMouse: (f, _x, _y, d) => { log.push(d ? `${f}${d}` : f); return true; } };
+  const api = { MOUSE: { LEFTDOWN: 'LD', LEFTUP: 'LU', RIGHTDOWN: 'RD', RIGHTUP: 'RU', WHEEL: 'W', HWHEEL: 'H' }, moveTo: (x, y) => log.push(`${x},${y}`), typeText: t => log.push(`글:${t}`), pressKey: k => log.push(k), sendMouse: (f, _x, _y, d) => { log.push(d ? `${f}${d}` : f); return true; } };
   return { log, input: createInput({ api, getRect: () => ({ x: 1920, y: 100, width: 1001, height: 501 }), isEnabled: () => enabled }) };
 }
 test('입력: 비율을 실제 좌표로 바꾸고 범위를 벗어나지 않는다', () => {
   const { log, input } = inputFixture();
   input.handle(['d', 0.5, 0.5]); input.handle(['m', 9, -4]); input.handle(['u']); input.handle(['r', 0, 0]); input.handle(['w', 0, 99999]);
   assert.deepEqual(log, ['2420,350', 'LD', '2920,100', 'LU', '1920,100', 'RD', 'RU', 'W1200']);
+});
+test('입력: 글자와 줄바꿈, 허용한 키만 보낸다', () => {
+  const { log, input } = inputFixture();
+  input.handle(['t', '안녕\n하세요\u0007']); input.handle(['k', 'enter']); input.handle(['k', 'win']); input.handle(['t', 5]); input.handle(['t', 'a'.repeat(2001)]);
+  assert.deepEqual(log, ['글:안녕', 'enter', '글:하세요 ', 'enter']);
 });
 test('입력: 잘못된 값과 꺼진 상태는 무시하고, 끊기면 누른 버튼을 뗀다', () => {
   const { log, input } = inputFixture();
@@ -149,7 +168,7 @@ function sessionFixture() {
     command: (name, o) => log.push(`${name} ${o.sourceId || ''}`.trim()), getSettings: () => settings,
     saveAttached: a => { settings.attached = a; }, onError: e => log.push(e.message), graceMs: 30,
   });
-  return { s, log, settings };
+  return { s, log, settings, virtual };
 }
 test('연결 흐름: 붙이기 → 회전 → 잠깐 끊김 유지 → 떼기', async () => {
   const { s, log } = sessionFixture();
@@ -161,6 +180,17 @@ test('연결 흐름: 붙이기 → 회전 → 잠깐 끊김 유지 → 떼기', 
   s.disconnect();
   await new Promise(r => setTimeout(r, 80));
   assert.deepEqual(log, ['attach 1476x1026@1920', 'start screen:1', 'attach 1026x1476@1920', 'change screen:1', 'stop', 'start screen:1', 'stop', 'detach']);
+});
+test('연결 흐름: 모니터가 사라지면 다시 붙이고, 위치만 옮기면 그대로 따른다', async () => {
+  const { s, log, virtual } = sessionFixture();
+  await s.connect({ w: 1180, h: 820 });
+  virtual.mode = { ...virtual.mode, x: -1476 };
+  await s.recheck();
+  assert.equal(s.rect().x, -1476);
+  virtual.attached = false; virtual.mode = null;
+  await s.recheck();
+  s.releaseNow();
+  assert.deepEqual(log, ['attach 1476x1026@1920', 'start screen:1', 'attach 1476x1026@1920', 'change screen:1', 'detach']);
 });
 test('연결 흐름: 복제 모드에서는 가상 모니터를 건드리지 않는다', async () => {
   const { s, log, settings } = sessionFixture();
